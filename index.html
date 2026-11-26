@@ -2,7 +2,8 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
   <title>Projeto Korre - Mapa de Estabelecimentos</title>
 
   <!-- CSS do Leaflet -->
@@ -12,23 +13,72 @@
 </head>
 <body>
 
-  <h2>🍽️ Projeto Korre - Estabelecimentos Agenda Aí - Paulista</h2>
-  <div id="map"></div>
-  <div id="lista-restaurantes"></div>
+  <!-- 🗺️ O mapa ocupa a tela inteira; o resto flutua por cima -->
+  <main id="map" aria-label="Mapa de estabelecimentos"></main>
+
+  <!-- Cabeçalho flutuante -->
+  <header class="topo">
+    <div class="topo-marca" aria-hidden="true">🛵</div>
+    <div class="topo-texto">
+      <h1>Korre</h1>
+      <p>Agenda Aí · Paulista</p>
+    </div>
+    <div id="status-gps" class="status-gps" role="status" aria-live="polite">
+      <span class="status-ponto"></span>
+      <span class="status-texto">Localizando…</span>
+    </div>
+  </header>
+
+  <!-- Botão de voltar para a sua posição -->
+  <button id="botao-centralizar" class="botao-flutuante" type="button"
+          aria-label="Centralizar no raio ao meu redor" title="Centralizar em mim">
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+      <circle cx="12" cy="12" r="4" fill="currentColor"/>
+      <path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/>
+    </svg>
+  </button>
+
+  <!-- ⬆️ GAVETA: fechada mostra só o slider; puxe para cima para ver a lista -->
+  <section id="gaveta" class="gaveta" aria-label="Raio de busca e lojas próximas">
+    <button id="gaveta-alca" class="gaveta-alca" type="button"
+            aria-expanded="false" aria-controls="gaveta-conteudo">
+      <span class="alca-barra" aria-hidden="true"></span>
+      <span class="sr-only">Abrir lista de lojas</span>
+    </button>
+
+    <div class="raio">
+      <div class="raio-topo">
+        <label for="slider-raio" class="raio-rotulo">Raio de busca</label>
+        <output id="raio-valor" for="slider-raio" class="raio-valor">3,5 km</output>
+      </div>
+      <input id="slider-raio" class="slider-raio" type="range"
+             min="500" max="8000" step="250" value="3500">
+      <p id="raio-resumo" class="raio-resumo" aria-live="polite">Aguardando sua localização…</p>
+    </div>
+
+    <div id="gaveta-conteudo" class="gaveta-conteudo">
+      <div class="lista-cabecalho">
+        <h2 class="lista-titulo">Lojas no seu raio</h2>
+      </div>
+      <ul id="lista-restaurantes" class="lista" aria-busy="false"></ul>
+    </div>
+  </section>
 
   <!-- JS do Leaflet (sempre primeiro) -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
   <!-- Nossos scripts — A ORDEM IMPORTA! -->
-  <script src="js/config.js"></script>           <!-- 1. chave da API e ajustes -->
+  <script src="js/config.js"></script>           <!-- 1. ajustes (raio etc.) -->
   <script src="js/mapa.js"></script>             <!-- 2. cria o mapa -->
   <script src="js/estabelecimentos.js"></script> <!-- 3. lista de restaurantes -->
   <script src="js/categorias.js"></script>       <!-- 4. tipo de comida (ícone e cor) -->
   <script src="js/horarios.js"></script>         <!-- 5. horários de funcionamento -->
   <script src="js/area-atuacao.js"></script>     <!-- 6. borda hexagonal -->
-  <script src="js/rotas.js"></script>            <!-- 7. distância e trajeto pelas ruas -->
+  <script src="js/rotas.js"></script>            <!-- 7. distância e trajeto pelas ruas (OSRM) -->
   <script src="js/marcadores.js"></script>       <!-- 8. coloca os pinos -->
   <script src="js/gps.js"></script>              <!-- 9. localização do usuário -->
+  <script src="js/gaveta.js"></script>           <!-- 10. gaveta, slider do raio e lista -->
 
 </body>
 </html>

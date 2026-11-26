@@ -69,7 +69,8 @@ async function desenharRota(origem, lat, lng) {
     interactive: false
   }).addTo(map);
 
-  map.fitBounds(camadaRota.getBounds(), { padding: [40, 40] });
+  // folga em cima (cabeçalho) e embaixo (gaveta) para o trajeto não ficar escondido
+  map.fitBounds(camadaRota.getBounds(), { paddingTopLeft: [40, 110], paddingBottomRight: [40, 180] });
 
   return { distance: rota.distance, duration: rota.duration };
 }

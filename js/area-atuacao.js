@@ -121,7 +121,8 @@ try {
     interactive: false    // não bloqueia cliques nos marcadores
   }).addTo(map);
 
-  map.fitBounds(bordaAtuacao.getBounds());
+  // Sem animação: uma animação aqui fazia o Leaflet ignorar o zoom do GPS logo depois
+  map.fitBounds(bordaAtuacao.getBounds(), { animate: false });
 } catch (erro) {
   // Se algo der errado aqui, o resto do mapa continua funcionando
   console.error('Erro ao desenhar a área de atuação:', erro);

@@ -22,9 +22,24 @@ function criarIconeRestaurante(chaveCategoria, fechado) {
   });
 }
 
-// Formata "3,25 km · ~8 min"
+// Traduz o erro do OpenRouteService para uma frase curta
+let ultimoErroRota = null;   // guardado para aparecer no balão
+function explicarErroORS(erro) {
+  const msg = String(erro && erro.message || erro);
+  const status = (msg.match(/respondeu (\d{3})/) || [])[1];
+  if (/n[ãa]o configurada/.test(msg)) return 'chave da API não configurada (config.js)';
+  if (status === '401' || status === '403') return `acesso recusado pela API (erro ${status})`;
+  if (status === '429') return 'muitas requisições seguidas, tente de novo em instantes (erro 429)';
+  if (/NoRoute|NoSegment/i.test(msg)) return 'sem rua próxima ao ponto';
+  if (status === '404' || /routable point/i.test(msg)) return `sem rua próxima ao ponto (erro ${status || '404'})`;
+  if (status) return `a API respondeu erro ${status}`;
+  if (/failed to fetch|networkerror|load failed/i.test(msg)) return 'sem conexão com a API (internet, firewall ou bloqueador de anúncios)';
+  return msg.slice(0, 120);
+}
+
+// Formata "3,2 km · ~8 min"
 function formatarDistancia(r) {
-  const km = (r.distancia / 1000).toFixed(2).replace('.', ',');
+  const km = (r.distancia / 1000).toFixed(1).replace('.', ',');
   const tempo = r.duracao != null ? ` · ~${Math.max(1, Math.round(r.duracao / 60))} min` : '';
   return `${km} km${tempo}`;
 }
@@ -38,29 +53,50 @@ function montarPopup(marcador) {
   const aberto = estaAberto(nome);
 
   const div = document.createElement('div');
-  let html = `<strong>${nome}</strong><br><small>${cat.emoji} ${cat.nome}</small>`;
+  div.className = 'balao';
 
+  // Cabeçalho: ícone da categoria + nome + categoria
+  let html = `
+    <div class="balao-topo">
+      <span class="item-icone" style="--cor:${cat.cor}" aria-hidden="true">${cat.emoji}</span>
+      <div>
+        <strong class="balao-nome">${nome}</strong>
+        <span class="balao-categoria">${cat.nome}</span>
+      </div>
+    </div>`;
+
+  // Status de funcionamento
   if (aberto !== null) {
-    html += `<br>${aberto ? '🟢 Aberto agora' : '🔴 Fechado'} <small>· hoje: ${horarioDeHoje(nome)}</small>`;
+    html += `<div class="balao-linha">
+      <span class="chip ${aberto ? 'chip-aberto' : 'chip-fechado'}">${aberto ? 'Aberto agora' : 'Fechado'}</span>
+      <span class="balao-horario">Hoje: ${horarioDeHoje(nome)}</span>
+    </div>`;
   }
 
+  // Distância (ou o motivo de ainda não ter)
   if (rota) {
-    // Dentro do raio de entrega
-    const aviso = rota.linhaReta ? ' <small>(linha reta)</small>' : '';
-    html += `<br>🛵 ${formatarDistancia(rota)}${aviso}`;
+    html += `<div class="balao-distancia">
+      <span aria-hidden="true">🛵</span><strong>${formatarDistancia(rota)}</strong>
+      ${rota.linhaReta ? '<small>(linha reta)</small>' : ''}
+    </div>`;
+    if (rota.linhaReta && ultimoErroRota) {
+      html += `<p class="balao-aviso">⚠️ Rota indisponível: ${ultimoErroRota}</p>`;
+    }
   } else if (distanciaFora) {
-    // Fora do raio: distância de carro, calculada depois do clique
-    html += `<br>🚗 ${formatarDistancia(distanciaFora)} <small>· fora da área de entrega</small>`;
+    // Fora do raio: distância de carro
+    html += `<div class="balao-distancia fora">
+      <span aria-hidden="true">🚗</span><strong>${formatarDistancia(distanciaFora)}</strong>
+      <small>fora do raio</small>
+    </div>`;
   } else if (calculando) {
-    html += `<br><small>⏳ Calculando distância...</small>`;
+    html += `<div class="balao-carregando" role="status"><span class="spinner" aria-hidden="true"></span>Calculando distância…</div>`;
   } else if (erroDistancia) {
-    html += `<br><small>⚠️ ${erroDistancia}</small>`;
+    html += `<p class="balao-aviso">⚠️ ${erroDistancia}</p>`;
   } else if (!temPosicao) {
-    // Antes não aparecia nada, e parecia que o cálculo estava quebrado
     const erro = typeof erroGPS !== 'undefined' && erroGPS;
     html += erro
-      ? `<br><small>📡 Localização indisponível: ${erro}<br>Permita o acesso à localização no navegador (o site precisa estar em <b>https://</b> ou <b>localhost</b>).</small>`
-      : `<br><small>📡 Aguardando sua localização...</small>`;
+      ? `<p class="balao-aviso">📡 Localização indisponível: ${erro}. Permita o acesso à localização (o site precisa estar em <b>https://</b> ou <b>localhost</b>).</p>`
+      : `<div class="balao-carregando" role="status"><span class="spinner" aria-hidden="true"></span>Aguardando sua localização…</div>`;
   }
 
   div.innerHTML = html;
@@ -72,7 +108,8 @@ function montarPopup(marcador) {
     botao.textContent = 'Ver trajeto';
     botao.addEventListener('click', async () => {
       botao.disabled = true;
-      botao.textContent = 'Calculando...';
+      botao.innerHTML = '<span class="spinner" aria-hidden="true"></span>Calculando trajeto…';
+      botao.setAttribute('aria-busy', 'true');
       try {
         // Rota de carro (PERFIL_ROTA). O retorno já traz distância e tempo.
         const resumo = await desenharRota(posicaoAtual, lat, lng);
@@ -90,11 +127,22 @@ function montarPopup(marcador) {
         botao.textContent = 'Ver trajeto';
       } catch (erro) {
         console.error('Erro ao desenhar o trajeto:', erro);
+        ultimoErroRota = explicarErroORS(erro);
         botao.textContent = 'Erro ao calcular';
+        botao.title = ultimoErroRota;
+        // mostra o motivo logo abaixo do botão
+        let motivo = div.querySelector('.motivo-erro');
+        if (!motivo) {
+          motivo = document.createElement('p');
+          motivo.className = 'balao-aviso motivo-erro';
+          div.appendChild(motivo);
+        }
+        motivo.textContent = '⚠️ ' + ultimoErroRota;
       }
       botao.disabled = false;
+      botao.removeAttribute('aria-busy');
     });
-    div.appendChild(document.createElement('br'));
+    botao.type = 'button';
     div.appendChild(botao);
   }
 
@@ -124,7 +172,8 @@ async function calcularDistanciaDaLoja(marcador) {
     else d.distanciaFora = r;
   } catch (erro) {
     console.error('Erro ao calcular a distância:', erro);
-    d.erroDistancia = 'Não foi possível calcular a distância (veja o Console com F12)';
+    ultimoErroRota = explicarErroORS(erro);
+    d.erroDistancia = 'Não foi possível calcular a distância: ' + ultimoErroRota;
   } finally {
     d.calculando = false;
     if (marcador.isPopupOpen()) marcador.getPopup().update();
@@ -145,7 +194,13 @@ const marcadoresRestaurantes = estabelecimentos.map(([lat, lng, nome]) => {
     lat, lng, nome, categoria, fechado,
     rota: null, distanciaFora: null, calculando: false, erroDistancia: null
   };
-  marcador.bindPopup(montarPopup);
+  marcador.bindPopup(montarPopup, {
+    // o balão não fica escondido atrás do cabeçalho nem da gaveta
+    autoPanPaddingTopLeft: [16, 96],
+    autoPanPaddingBottomRight: [72, 170],   // 72 = coluna dos botões à direita
+    maxWidth: 280,
+    minWidth: 220
+  });
   marcador.on('popupopen', () => calcularDistanciaDaLoja(marcador));
   return marcador;
 });

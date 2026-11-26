@@ -1,65 +1,671 @@
+/* =========================================================
+   🎨 KORRE — VISUAL
+   Mapa em tela cheia, cards flutuantes e gaveta inferior.
+   ========================================================= */
+
+:root {
+  /* Cores (contraste mínimo 4.5:1 para texto) */
+  --primaria: #1D5BD8;
+  --primaria-escura: #1747AB;
+  --primaria-clara: #E8EFFD;
+  --texto: #16191D;
+  --texto-2: #4A525C;
+  --borda: #E3E6EA;
+  --superficie: #FFFFFF;
+  --fundo: #F3F4F6;
+
+  --verde-texto: #17663A;   --verde-fundo: #E3F4E8;
+  --vermelho-texto: #A0281E; --vermelho-fundo: #FCE8E6;
+  --ambar: #B45309;
+
+  /* Forma */
+  --raio-card: 20px;
+  --raio-medio: 14px;
+  --sombra-card: 0 6px 24px rgba(16, 24, 40, 0.12), 0 1px 3px rgba(16, 24, 40, 0.08);
+  --sombra-gaveta: 0 -8px 32px rgba(16, 24, 40, 0.14);
+  --toque: 48px;            /* alvo de toque mínimo */
+
+  --seguro-baixo: env(safe-area-inset-bottom, 0px);
+}
+
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
+html, body {
+  height: 100%;
+  overflow: hidden;                 /* quem rola é a lista, não a página */
+}
+
 body {
-  font-family: Arial, sans-serif;
-  padding: 20px;
-  background-color: #f5f5f5;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--texto);
+  background: var(--fundo);
+  -webkit-font-smoothing: antialiased;
 }
 
-h2 {
-  text-align: center;
-  margin-bottom: 20px;
-  color: #222;
+button { font: inherit; color: inherit; }
+
+/* Foco visível para quem navega pelo teclado */
+:focus-visible {
+  outline: 3px solid var(--primaria);
+  outline-offset: 2px;
 }
 
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ============================
+   🗺️ MAPA EM TELA CHEIA
+   ============================ */
 #map {
-  height: 70vh;
-  min-height: 500px;
-  width: 100%;
-  border-radius: 8px;
-  box-shadow: 0 2px 10px rgba(0,0,0,0.2);
-}
-
-#lista-restaurantes {
   position: fixed;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 95%;
-  max-width: 600px;
-  max-height: 200px;
-  overflow-y: auto;
-  background: white;
-  border-radius: 12px 12px 0 0;
-  box-shadow: 0 -2px 10px rgba(0,0,0,0.2);
-  padding: 10px;
-  z-index: 999;
+  inset: 0;
+  height: 100dvh;
+  width: 100%;
+  background: #E9ECEF;
 }
 
-.item-restaurante {
-  padding: 8px;
-  border-bottom: 1px solid #eee;
+/* ============================
+   🧭 CABEÇALHO FLUTUANTE
+   ============================ */
+.topo {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  left: 12px;
+  right: 72px;                      /* espaço para os botões de zoom à direita */
+  max-width: 460px;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 10px 10px;
+  background: var(--superficie);
+  border-radius: var(--raio-card);
+  box-shadow: var(--sombra-card);
+}
+
+.topo-marca {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--primaria);
+  font-size: 22px;
+}
+
+.topo-texto { min-width: 0; flex: 1; }
+
+.topo h1 {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+.topo p {
+  font-size: 14px;
+  color: var(--texto-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Pílula de status do GPS */
+.status-gps {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--fundo);
+  color: var(--texto-2);
+}
+
+.status-ponto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status-gps.buscando { color: var(--ambar); background: #FEF3E2; }
+.status-gps.buscando .status-ponto { animation: piscar 1.2s ease-in-out infinite; }
+.status-gps.ok   { color: var(--verde-texto); background: var(--verde-fundo); }
+.status-gps.erro { color: var(--vermelho-texto); background: var(--vermelho-fundo); }
+
+@keyframes piscar { 50% { opacity: 0.25; } }
+
+/* ============================
+   ➕ CONTROLES DO MAPA
+   ============================ */
+.leaflet-top.leaflet-right {
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  right: 12px;
+}
+
+.leaflet-touch .leaflet-bar,
+.leaflet-bar {
+  border: none !important;
+  border-radius: var(--raio-medio) !important;
+  box-shadow: var(--sombra-card) !important;
+  overflow: hidden;
+  margin: 0 !important;
+}
+
+.leaflet-touch .leaflet-bar a,
+.leaflet-bar a {
+  width: var(--toque) !important;
+  height: var(--toque) !important;
+  line-height: var(--toque) !important;
+  font-size: 22px !important;
+  color: var(--texto) !important;
+  border-bottom-color: var(--borda) !important;
+}
+
+.leaflet-control-attribution {
+  font-size: 11px;
+  border-radius: 8px 0 0 0;
+}
+
+/* Fica acima da gaveta fechada */
+.leaflet-bottom.leaflet-right {
+  bottom: calc(var(--altura-fechada, 150px) + 4px);
+}
+
+/* Botão "centralizar em mim" */
+.botao-flutuante {
+  position: fixed;
+  right: 12px;
+  top: calc(124px + env(safe-area-inset-top, 0px));
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  width: var(--toque);
+  height: var(--toque);
+  border: none;
+  border-radius: var(--raio-medio);
+  background: var(--superficie);
+  color: var(--primaria);
+  box-shadow: var(--sombra-card);
+  cursor: pointer;
+}
+
+.botao-flutuante:hover { background: var(--primaria-clara); }
+
+/* ============================
+   ⬆️ GAVETA (bottom sheet)
+   ============================ */
+.gaveta {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1100;
+  height: min(82dvh, 720px);
+  max-width: 640px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--superficie);
+  border-radius: 24px 24px 0 0;
+  box-shadow: var(--sombra-gaveta);
+  transform: translateY(calc(100% - 150px));
+  transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+  touch-action: none;               /* o arrasto é nosso, não do navegador */
+  will-change: transform;
+}
+
+.gaveta.arrastando { transition: none; }
+
+/* Alça: área grande para tocar/arrastar */
+.gaveta-alca {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 28px;
+  border: none;
+  background: transparent;
+  cursor: grab;
+  border-radius: 24px 24px 0 0;
+}
+
+.gaveta-alca:active { cursor: grabbing; }
+
+.alca-barra {
+  width: 44px;
+  height: 5px;
+  border-radius: 999px;
+  background: #C4C9D0;
+}
+
+.gaveta-alca:hover .alca-barra { background: #9AA1AB; }
+
+/* Bloco do slider (sempre visível) */
+.raio {
+  flex: none;
+  padding: 0 20px 14px;
+  padding-bottom: calc(14px + var(--seguro-baixo));
+}
+
+.gaveta.aberta .raio {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--borda);
+}
+
+.raio-topo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.raio-rotulo {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--texto-2);
+}
+
+.raio-valor {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--texto);
+  font-variant-numeric: tabular-nums;
+}
+
+.raio-resumo {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--texto-2);
+  min-height: 20px;
+}
+
+.raio-resumo strong { color: var(--texto); }
+.atualizando { color: var(--primaria); font-weight: 600; }
+
+/* Slider com alvo de toque grande */
+.slider-raio {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 36px;                      /* área de toque */
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-x;
+  --preenchido: 40%;
+}
+
+.slider-raio::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--primaria) var(--preenchido), #DCE1E7 var(--preenchido));
+}
+
+.slider-raio::-moz-range-track {
+  height: 8px;
+  border-radius: 999px;
+  background: #DCE1E7;
+}
+
+.slider-raio::-moz-range-progress {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--primaria);
+}
+
+.slider-raio::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 28px;
+  height: 28px;
+  margin-top: -10px;
+  border-radius: 50%;
+  background: var(--superficie);
+  border: 3px solid var(--primaria);
+  box-shadow: 0 2px 8px rgba(16, 24, 40, 0.25);
+}
+
+.slider-raio::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--superficie);
+  border: 3px solid var(--primaria);
+  box-shadow: 0 2px 8px rgba(16, 24, 40, 0.25);
+}
+
+.slider-raio:focus-visible { outline: none; }
+.slider-raio:focus-visible::-webkit-slider-thumb { outline: 3px solid var(--primaria); outline-offset: 3px; }
+.slider-raio:focus-visible::-moz-range-thumb { outline: 3px solid var(--primaria); outline-offset: 3px; }
+
+/* Conteúdo que aparece com a gaveta aberta */
+.gaveta-conteudo {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.gaveta.aberta .gaveta-conteudo { opacity: 1; }
+
+.lista-cabecalho {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px 8px;
+}
+
+.lista-titulo {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+/* Filtro "Só abertas" */
+.filtro {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1.5px solid var(--borda);
+  border-radius: 999px;
+  background: var(--superficie);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--texto-2);
+  cursor: pointer;
+}
+
+.filtro[aria-pressed="true"] {
+  background: var(--primaria);
+  border-color: var(--primaria);
+  color: #FFFFFF;
+}
+
+.lista {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  list-style: none;
+  padding: 4px 12px calc(16px + var(--seguro-baixo));
+}
+
+/* Item da lista (cada loja é um botão grande) */
+.item-loja {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 72px;
+  padding: 10px 8px;
+  border: none;
+  border-radius: var(--raio-medio);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.item-loja:hover { background: var(--fundo); }
+.lista li + li .item-loja { border-top: 1px solid var(--borda); border-radius: 0; }
+.lista li + li .item-loja:hover { border-radius: var(--raio-medio); }
+
+.item-icone {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  font-size: 24px;
+  background: color-mix(in srgb, var(--cor) 16%, white);
+}
+
+.item-loja.fechada .item-icone { filter: grayscale(1); }
+
+.item-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.item-nome {
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.item-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--texto-2);
+  min-width: 0;
+}
+
+.item-categoria {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.item-distancia {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+
+.item-distancia strong { font-size: 16px; }
+.item-distancia small { font-size: 13px; color: var(--texto-2); }
+
+/* Chips de status (texto + cor, nunca só cor) */
+.chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 18px;
+}
+
+.chip-aberto  { color: var(--verde-texto); background: var(--verde-fundo); }
+.chip-fechado { color: var(--vermelho-texto); background: var(--vermelho-fundo); }
+.chip-neutro  { color: var(--texto-2); background: var(--fundo); }
+
+/* Carregando: esqueleto animado */
+.esqueleto {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 8px;
+}
+
+.esq-icone,
+.esq-linhas span {
+  background: linear-gradient(90deg, #ECEEF1 25%, #F6F7F9 50%, #ECEEF1 75%);
+  background-size: 200% 100%;
+  animation: brilho 1.2s linear infinite;
+}
+
+.esq-icone { width: 48px; height: 48px; border-radius: 14px; flex: none; }
+.esq-linhas { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.esq-linhas span { height: 12px; border-radius: 6px; }
+.esq-linhas span:first-child { width: 65%; }
+.esq-linhas span:last-child { width: 40%; }
+
+@keyframes brilho { to { background-position: -200% 0; } }
+
+/* Estados vazios */
+.vazio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 32px 24px;
+  text-align: center;
+  color: var(--texto-2);
+}
+
+.vazio strong { color: var(--texto); font-size: 16px; }
+.vazio-icone { font-size: 36px; }
+
+/* ============================
+   💬 BALÃO DO MAPA (popup)
+   ============================ */
+.leaflet-popup-content-wrapper {
+  border-radius: var(--raio-card);
+  box-shadow: var(--sombra-card);
+  padding: 0;
+}
+
+.leaflet-popup-content {
+  margin: 16px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--texto);
+}
+
+.leaflet-popup-tip { box-shadow: none; }
+
+.leaflet-container a.leaflet-popup-close-button {
+  width: 40px;
+  height: 40px;
+  font-size: 24px;
+  line-height: 40px;
+  color: var(--texto-2);
+  top: 4px;
+  right: 4px;
+}
+
+.balao { display: flex; flex-direction: column; gap: 10px; }
+
+.balao-topo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 24px;            /* não encosta no botão de fechar */
+}
+
+.balao-nome {
+  display: block;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.balao-categoria { font-size: 14px; color: var(--texto-2); }
+
+.balao-linha {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.balao-horario { font-size: 14px; color: var(--texto-2); }
+
+.balao-distancia {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--raio-medio);
+  background: var(--primaria-clara);
+  font-size: 16px;
+}
+
+.balao-distancia small { color: var(--texto-2); font-size: 13px; }
+.balao-distancia.fora { background: var(--fundo); }
+
+.balao-aviso {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--raio-medio);
+  background: #FEF3E2;
+  color: #7A3E06;
   font-size: 14px;
 }
 
-.item-restaurante strong {
-  color: #111;
+.balao-carregando {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--texto-2);
 }
+
+/* Botão "Ver trajeto" */
+.botao-rota {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--toque);
+  padding: 0 16px;
+  border: none;
+  border-radius: var(--raio-medio);
+  background: var(--primaria);
+  color: #FFFFFF;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.botao-rota:hover { background: var(--primaria-escura); }
+
+.botao-rota:disabled {
+  background: var(--primaria-escura);
+  cursor: progress;
+}
+
+/* Spinner de carregamento */
+.spinner {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: girar 0.8s linear infinite;
+}
+
+.balao-carregando .spinner { color: var(--primaria); }
+
+@keyframes girar { to { transform: rotate(360deg); } }
 
 /* ============================
    🔵 PONTO AZUL DO USUÁRIO
    ============================ */
 .ponto-usuario {
-  width: 18px;
-  height: 18px;
-  background: #1a73e8;
-  border: 3px solid white;
+  width: 22px;
+  height: 22px;
+  background: var(--primaria);
+  border: 4px solid white;
   border-radius: 50%;
-  box-shadow: 0 0 6px rgba(0,0,0,0.4);
+  box-shadow: 0 1px 6px rgba(0,0,0,0.35);
   position: relative;
 }
 
@@ -69,36 +675,18 @@ h2 {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 18px;
-  height: 18px;
-  margin: -9px 0 0 -9px;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
   border-radius: 50%;
-  background: rgba(26, 115, 232, 0.4);
+  background: rgba(29, 91, 216, 0.35);
   animation: pulso 2s ease-out infinite;
+  z-index: -1;
 }
 
 @keyframes pulso {
   0%   { transform: scale(1);   opacity: 1; }
   100% { transform: scale(3.5); opacity: 0; }
-}
-
-/* ============================
-   🛣️ BOTÃO "VER TRAJETO" NO POPUP
-   ============================ */
-.botao-rota {
-  margin-top: 8px;
-  padding: 6px 12px;
-  border: none;
-  border-radius: 6px;
-  background: #1a73e8;
-  color: white;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.botao-rota:disabled {
-  background: #9bbcf0;
-  cursor: wait;
 }
 
 /* ============================
@@ -111,7 +699,7 @@ h2 {
   border: 2px solid white;
   border-radius: 50% 50% 50% 0;           /* formato de gota */
   transform: rotate(-45deg);              /* ponta virada para baixo */
-  box-shadow: 0 2px 5px rgba(0,0,0,0.35);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.3);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -126,9 +714,43 @@ h2 {
 /* Fechado: gota cinza e emoji sem cor */
 .pin-restaurante.fechado {
   background: #9e9e9e;
-  opacity: 0.75;
+  opacity: 0.8;
 }
 
 .pin-restaurante.fechado span {
   filter: grayscale(1);
+}
+
+/* ============================
+   📱 TELAS PEQUENAS
+   ============================ */
+@media (max-width: 380px) {
+  .topo { gap: 10px; padding: 8px 10px 8px 8px; }
+  .topo-marca { width: 40px; height: 40px; }
+  .topo p { font-size: 13px; }
+  .status-gps .status-texto { display: none; }   /* fica só o ponto colorido */
+  .status-gps { min-width: 32px; justify-content: center; padding: 4px; }
+}
+
+/* 🖥️ Telas grandes: gaveta vira um painel flutuante à esquerda */
+@media (min-width: 900px) {
+  .gaveta {
+    left: 16px;
+    right: auto;
+    width: 400px;
+    bottom: 16px;
+    height: min(78dvh, 720px);
+    border-radius: 24px;
+    box-shadow: var(--sombra-card);
+  }
+  .leaflet-bottom.leaflet-right { bottom: 0; }
+}
+
+/* Quem prefere menos movimento */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
