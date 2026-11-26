@@ -5,8 +5,6 @@
 
 // 🔑 Chave da API do OpenRouteService (openrouteservice.org → Dashboard → Tokens)
 const CHAVE_ORS = 'eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6ImMzODA1YWE5ZWRkOWY4YjYzMzM0NjY2N2Y4MjE4MzYwZGQ1NjNkMjA2MWI1OGRkYTFiN2EzMGJkIiwiaCI6Im11cm11cjY0In0=';
-//teste
-//teste
 
 // Perfil de rota. 'driving-car' segue as regras de trânsito
 // (sentido das vias, retornos, conversões proibidas).

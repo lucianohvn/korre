@@ -1,53 +1,54 @@
 // ============================
-// 🛣️ ROTAS (OpenRouteService)
+// 🛣️ ROTAS (OSRM - sem chave de API)
 // ============================
-// Depende de: config.js (CHAVE_ORS, PERFIL_ROTA) e mapa.js (map)
+// Depende de: mapa.js (map)
+//
+// Usa o servidor público do OSRM (Open Source Routing Machine), com dados do
+// OpenStreetMap. Não precisa de chave nem cadastro.
+// Atenção: é um servidor de demonstração, sem garantia de funcionamento e
+// não pode ser usado de forma intensa ou comercial. Para um projeto acadêmico, serve bem.
+//
+// As funções têm os MESMOS nomes e retornos da versão com OpenRouteService,
+// então gps.js e marcadores.js continuam funcionando sem mudança.
 
-const ORS_URL = 'https://api.openrouteservice.org/v2';
+const OSRM_URL = 'https://router.project-osrm.org';
+const OSRM_PERFIL = 'driving';   // de carro (segue sentido das vias)
 
-// Faz uma chamada à API e devolve o JSON da resposta
-async function chamarORS(caminho, corpo) {
-  if (!CHAVE_ORS || CHAVE_ORS === 'COLE_SUA_CHAVE_AQUI') {
-    throw new Error('Chave do OpenRouteService não configurada em js/config.js');
-  }
-
-  const resposta = await fetch(`${ORS_URL}/${caminho}`, {
-    method: 'POST',
-    headers: {
-      'Authorization': CHAVE_ORS,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify(corpo)
-  });
-
+// Faz uma chamada GET ao OSRM e devolve o JSON da resposta
+async function chamarOSRM(caminho) {
+  const resposta = await fetch(`${OSRM_URL}/${caminho}`);
   if (!resposta.ok) {
-    throw new Error(`OpenRouteService respondeu ${resposta.status}: ${await resposta.text()}`);
+    throw new Error(`OSRM respondeu ${resposta.status}: ${await resposta.text()}`);
   }
-  return resposta.json();
+  const dados = await resposta.json();
+  if (dados.code !== 'Ok') {
+    throw new Error(`OSRM: ${dados.code} - ${dados.message || ''}`);
+  }
+  return dados;
+}
+
+// "lng,lat;lng,lat;..." (o OSRM também usa a ordem longitude, latitude)
+function coordenadasOSRM(pontos) {
+  return pontos.map(([lat, lng]) => `${lng.toFixed(6)},${lat.toFixed(6)}`).join(';');
 }
 
 // Calcula, numa ÚNICA chamada, a distância pelo trajeto da origem
-// até cada destino. Atenção: a API usa a ordem [longitude, latitude].
+// até cada destino.
 //
 // origem:   L.LatLng (sua posição)
 // destinos: [[lat, lng, nome], ...]
 // retorna:  [{ distancia: metros, duracao: segundos }, ...] na mesma ordem
 async function distanciasPorRota(origem, destinos) {
-  const locations = [
-    [origem.lng, origem.lat],
-    ...destinos.map(([lat, lng]) => [lng, lat])
-  ];
+  const pontos = [[origem.lat, origem.lng], ...destinos];
+  const dados = await chamarOSRM(
+    `table/v1/${OSRM_PERFIL}/${coordenadasOSRM(pontos)}` +
+    `?sources=0&annotations=distance,duration`
+  );
 
-  const dados = await chamarORS(`matrix/${PERFIL_ROTA}`, {
-    locations,
-    sources: [0],                                   // parte da sua posição
-    destinations: destinos.map((_, i) => i + 1),    // até cada restaurante
-    metrics: ['distance', 'duration']
-  });
-
+  // Linha 0 = sua posição; coluna 0 é ela mesma, então os destinos começam em 1
   return destinos.map((_, i) => ({
-    distancia: dados.distances[0][i],   // pode vir null se não houver rota
-    duracao: dados.durations[0][i]
+    distancia: dados.distances[0][i + 1],   // pode vir null se não houver rota
+    duracao: dados.durations[0][i + 1]
   }));
 }
 
@@ -55,20 +56,22 @@ async function distanciasPorRota(origem, destinos) {
 let camadaRota = null;
 
 async function desenharRota(origem, lat, lng) {
-  const dados = await chamarORS(`directions/${PERFIL_ROTA}/geojson`, {
-    coordinates: [[origem.lng, origem.lat], [lng, lat]]
-  });
+  const dados = await chamarOSRM(
+    `route/v1/${OSRM_PERFIL}/${coordenadasOSRM([[origem.lat, origem.lng], [lat, lng]])}` +
+    `?overview=full&geometries=geojson`
+  );
+  const rota = dados.routes[0];
 
   if (camadaRota) map.removeLayer(camadaRota);
 
-  camadaRota = L.geoJSON(dados, {
+  camadaRota = L.geoJSON(rota.geometry, {
     style: { color: '#1a73e8', weight: 6, opacity: 0.8 },
     interactive: false
   }).addTo(map);
 
   map.fitBounds(camadaRota.getBounds(), { padding: [40, 40] });
 
-  return dados.features[0].properties.summary; // { distance, duration }
+  return { distance: rota.distance, duration: rota.duration };
 }
 
 // Apaga o trajeto desenhado (se houver)
