@@ -65,7 +65,7 @@ async function desenharRota(origem, lat, lng) {
   if (camadaRota) map.removeLayer(camadaRota);
 
   camadaRota = L.geoJSON(rota.geometry, {
-    style: { color: '#1a73e8', weight: 6, opacity: 0.8 },
+    style: { color: '#1a73e8', weight: 6, opacity: 0.8, className: 'linha-rota' },
     interactive: false
   }).addTo(map);
 

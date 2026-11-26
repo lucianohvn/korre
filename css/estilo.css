@@ -16,7 +16,21 @@
 
   --verde-texto: #17663A;   --verde-fundo: #E3F4E8;
   --vermelho-texto: #A0281E; --vermelho-fundo: #FCE8E6;
-  --ambar: #B45309;
+  --ambar: #B45309;          --ambar-fundo: #FEF3E2;
+  --aviso-texto: #7A3E06;
+
+  --destaque: #1D5BD8;       /* primária usada como cor de texto/ícone */
+  --trilha: #DCE1E7;         /* parte vazia do slider */
+  --alca: #C4C9D0;
+  --alca-hover: #9AA1AB;
+  --esq1: #ECEEF1;           /* esqueleto de carregamento */
+  --esq2: #F6F7F9;
+  --fundo-mapa: #E9ECEF;
+
+  /* Linhas desenhadas no mapa */
+  --borda-area: #111111;
+  --circulo: #1D5BD8;
+  --rota: #1A73E8;
 
   /* Forma */
   --raio-card: 20px;
@@ -69,7 +83,8 @@ button { font: inherit; color: inherit; }
   inset: 0;
   height: 100dvh;
   width: 100%;
-  background: #E9ECEF;
+  background: var(--fundo-mapa);
+  transition: background 0.3s;
 }
 
 /* ============================
@@ -141,7 +156,7 @@ button { font: inherit; color: inherit; }
   background: currentColor;
 }
 
-.status-gps.buscando { color: var(--ambar); background: #FEF3E2; }
+.status-gps.buscando { color: var(--ambar); background: var(--ambar-fundo); }
 .status-gps.buscando .status-ponto { animation: piscar 1.2s ease-in-out infinite; }
 .status-gps.ok   { color: var(--verde-texto); background: var(--verde-fundo); }
 .status-gps.erro { color: var(--vermelho-texto); background: var(--vermelho-fundo); }
@@ -186,11 +201,18 @@ button { font: inherit; color: inherit; }
 }
 
 /* Botão "centralizar em mim" */
-.botao-flutuante {
+/* Coluna de botões à direita, logo abaixo do zoom: tema (em cima) e centralizar */
+.controles-direita {
   position: fixed;
   right: 12px;
   top: calc(124px + env(safe-area-inset-top, 0px));
   z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.botao-flutuante {
   display: grid;
   place-items: center;
   width: var(--toque);
@@ -198,12 +220,18 @@ button { font: inherit; color: inherit; }
   border: none;
   border-radius: var(--raio-medio);
   background: var(--superficie);
-  color: var(--primaria);
+  color: var(--destaque);
   box-shadow: var(--sombra-card);
   cursor: pointer;
+  transition: background 0.2s, color 0.2s;
 }
 
 .botao-flutuante:hover { background: var(--primaria-clara); }
+
+/* Botão de tema: mostra a lua de dia e o sol à noite */
+.icone-sol { display: none; }
+[data-tema="noite"] .icone-lua { display: none; }
+[data-tema="noite"] .icone-sol { display: block; }
 
 /* ============================
    ⬆️ GAVETA (bottom sheet)
@@ -249,10 +277,10 @@ button { font: inherit; color: inherit; }
   width: 44px;
   height: 5px;
   border-radius: 999px;
-  background: #C4C9D0;
+  background: var(--alca);
 }
 
-.gaveta-alca:hover .alca-barra { background: #9AA1AB; }
+.gaveta-alca:hover .alca-barra { background: var(--alca-hover); }
 
 /* Bloco do slider (sempre visível) */
 .raio {
@@ -294,7 +322,7 @@ button { font: inherit; color: inherit; }
 }
 
 .raio-resumo strong { color: var(--texto); }
-.atualizando { color: var(--primaria); font-weight: 600; }
+.atualizando { color: var(--destaque); font-weight: 600; }
 
 /* Slider com alvo de toque grande */
 .slider-raio {
@@ -311,13 +339,13 @@ button { font: inherit; color: inherit; }
 .slider-raio::-webkit-slider-runnable-track {
   height: 8px;
   border-radius: 999px;
-  background: linear-gradient(to right, var(--primaria) var(--preenchido), #DCE1E7 var(--preenchido));
+  background: linear-gradient(to right, var(--primaria) var(--preenchido), var(--trilha) var(--preenchido));
 }
 
 .slider-raio::-moz-range-track {
   height: 8px;
   border-radius: 999px;
-  background: #DCE1E7;
+  background: var(--trilha);
 }
 
 .slider-raio::-moz-range-progress {
@@ -431,7 +459,7 @@ button { font: inherit; color: inherit; }
   height: 48px;
   border-radius: 14px;
   font-size: 24px;
-  background: color-mix(in srgb, var(--cor) 16%, white);
+  background: color-mix(in srgb, var(--cor) 18%, var(--superficie));
 }
 
 .item-loja.fechada .item-icone { filter: grayscale(1); }
@@ -504,7 +532,7 @@ button { font: inherit; color: inherit; }
 
 .esq-icone,
 .esq-linhas span {
-  background: linear-gradient(90deg, #ECEEF1 25%, #F6F7F9 50%, #ECEEF1 75%);
+  background: linear-gradient(90deg, var(--esq1) 25%, var(--esq2) 50%, var(--esq1) 75%);
   background-size: 200% 100%;
   animation: brilho 1.2s linear infinite;
 }
@@ -603,8 +631,8 @@ button { font: inherit; color: inherit; }
   margin: 0;
   padding: 10px 12px;
   border-radius: var(--raio-medio);
-  background: #FEF3E2;
-  color: #7A3E06;
+  background: var(--ambar-fundo);
+  color: var(--aviso-texto);
   font-size: 14px;
 }
 
@@ -652,7 +680,7 @@ button { font: inherit; color: inherit; }
   animation: girar 0.8s linear infinite;
 }
 
-.balao-carregando .spinner { color: var(--primaria); }
+.balao-carregando .spinner { color: var(--destaque); }
 
 @keyframes girar { to { transform: rotate(360deg); } }
 
@@ -720,6 +748,77 @@ button { font: inherit; color: inherit; }
 .pin-restaurante.fechado span {
   filter: grayscale(1);
 }
+
+/* ============================
+   〰️ LINHAS DO MAPA (seguem o tema)
+   ============================ */
+/* No SVG, regras CSS valem mais que as cores passadas ao Leaflet */
+.borda-atuacao { stroke: var(--borda-area); }
+.circulo-raio  { stroke: var(--circulo); fill: var(--circulo); }
+.linha-rota    { stroke: var(--rota); }
+
+/* Controles do Leaflet usam as cores do tema */
+.leaflet-bar a { background-color: var(--superficie) !important; }
+.leaflet-bar a:hover { background-color: var(--fundo) !important; }
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip { background: var(--superficie); color: var(--texto); }
+.leaflet-container { font-family: inherit; }
+
+/* Os blocos do mapa trocam de cor suavemente */
+.leaflet-tile-pane { transition: filter 0.3s; }
+
+/* ============================
+   🌙 MODO NOITE
+   ============================ */
+[data-tema="noite"] {
+  color-scheme: dark;
+
+  --primaria: #2F6BE0;           /* fundo de botão: texto branco com contraste 5:1 */
+  --primaria-escura: #2558BD;
+  --primaria-clara: #1C2B4A;
+  --destaque: #8AB0FF;           /* azul claro para texto e ícones sobre fundo escuro */
+  --texto: #F1F3F5;
+  --texto-2: #B4BCC6;
+  --borda: #2E343B;
+  --superficie: #1B1F24;
+  --fundo: #262B32;
+
+  --verde-texto: #7EE2A0;   --verde-fundo: #163521;
+  --vermelho-texto: #FFA59A; --vermelho-fundo: #3D1A16;
+  --ambar: #F5B66A;          --ambar-fundo: #3A2810;
+  --aviso-texto: #F8D29A;
+
+  --trilha: #3A414A;
+  --alca: #4A525C;
+  --alca-hover: #6B7480;
+  --esq1: #262B32;
+  --esq2: #323840;
+  --fundo-mapa: #121519;
+
+  --borda-area: #E8EAED;         /* borda hexagonal clara para aparecer no mapa escuro */
+  --circulo: #8AB0FF;
+  --rota: #6EA0FF;
+
+  --sombra-card: 0 6px 24px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.4);
+  --sombra-gaveta: 0 -8px 32px rgba(0, 0, 0, 0.5);
+}
+
+/* Mapa noturno: inverte as cores do OpenStreetMap e devolve os tons (água azul, parques verdes) */
+[data-tema="noite"] .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88) saturate(0.7);
+}
+
+[data-tema="noite"] .topo-marca { background: var(--primaria); }
+
+[data-tema="noite"] .leaflet-control-attribution {
+  background: rgba(27, 31, 36, 0.85);
+  color: var(--texto-2);
+}
+[data-tema="noite"] .leaflet-control-attribution a { color: var(--destaque); }
+
+[data-tema="noite"] .ponto-usuario { border-color: #F1F3F5; }
+[data-tema="noite"] .pin-restaurante { border-color: #F1F3F5; }
+[data-tema="noite"] .pin-restaurante.fechado { background: #6B7280; }
 
 /* ============================
    📱 TELAS PEQUENAS

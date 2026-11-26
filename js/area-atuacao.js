@@ -118,7 +118,8 @@ try {
     weight: 4,
     fillColor: '#000',
     fillOpacity: 0.04,    // leve sombreado dentro da área
-    interactive: false    // não bloqueia cliques nos marcadores
+    interactive: false,   // não bloqueia cliques nos marcadores
+    className: 'borda-atuacao'   // o CSS clareia a borda no modo noite
   }).addTo(map);
 
   // Sem animação: uma animação aqui fazia o Leaflet ignorar o zoom do GPS logo depois

@@ -68,7 +68,8 @@ map.on('locationfound', function (e) {
       dashArray: '6 6',
       fillColor: '#1D5BD8',
       fillOpacity: 0.07,
-      interactive: false
+      interactive: false,
+      className: 'circulo-raio'   // o CSS ajusta a cor no modo noite
     }).addTo(map);
   } else {
     marcadorUsuario.setLatLng(latlng);

@@ -4,6 +4,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#ffffff">
+
+  <!-- Aplica o tema dia/noite ANTES de desenhar a página (evita "piscar" branco à noite).
+       Usa a última escolha salva; se não houver, segue o tema do celular/computador. -->
+  <script>
+    (function () {
+      var tema = null;
+      try { tema = localStorage.getItem('korre-tema'); } catch (e) {}
+      if (tema !== 'dia' && tema !== 'noite') {
+        tema = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'noite' : 'dia';
+      }
+      document.documentElement.dataset.tema = tema;
+    })();
+  </script>
   <title>Projeto Korre - Mapa de Estabelecimentos</title>
 
   <!-- CSS do Leaflet -->
@@ -29,15 +42,34 @@
     </div>
   </header>
 
-  <!-- Botão de voltar para a sua posição -->
-  <button id="botao-centralizar" class="botao-flutuante" type="button"
-          aria-label="Centralizar no raio ao meu redor" title="Centralizar em mim">
-    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-      <circle cx="12" cy="12" r="4" fill="currentColor"/>
-      <path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-      <circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/>
-    </svg>
-  </button>
+  <!-- Botões flutuantes à direita (abaixo do zoom) -->
+  <div class="controles-direita">
+    <!-- 🌙/☀️ Modo dia/noite -->
+    <button id="botao-tema" class="botao-flutuante" type="button"
+            aria-pressed="false" aria-label="Ativar modo noite" title="Modo noite">
+      <!-- Lua: aparece no modo dia -->
+      <svg class="icone-lua" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+        <path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1Z"
+              fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+      </svg>
+      <!-- Sol: aparece no modo noite -->
+      <svg class="icone-sol" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+        <circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </button>
+
+    <!-- Botão de voltar para a sua posição -->
+    <button id="botao-centralizar" class="botao-flutuante" type="button"
+            aria-label="Centralizar no raio ao meu redor" title="Centralizar em mim">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+        <circle cx="12" cy="12" r="4" fill="currentColor"/>
+        <path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/>
+      </svg>
+    </button>
+  </div>
 
   <!-- ⬆️ GAVETA: fechada mostra só o slider; puxe para cima para ver a lista -->
   <section id="gaveta" class="gaveta" aria-label="Raio de busca e lojas próximas">
@@ -79,6 +111,7 @@
   <script src="js/marcadores.js"></script>       <!-- 8. coloca os pinos -->
   <script src="js/gps.js"></script>              <!-- 9. localização do usuário -->
   <script src="js/gaveta.js"></script>           <!-- 10. gaveta, slider do raio e lista -->
+  <script src="js/tema.js"></script>             <!-- 11. botão modo dia/noite -->
 
 </body>
 </html>
